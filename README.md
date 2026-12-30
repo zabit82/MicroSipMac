@@ -22,12 +22,52 @@ A lightweight, native macOS SIP softphone written in Swift 6 (`SwiftUI` + `AppKi
 
 - **OS:** macOS 15.0 (Sequoia) or newer
 - **Architecture:** Apple Silicon (`arm64`)
+
+For building from source, you also need:
 - **Toolchain:** Xcode 16+ (with Command Line Tools installed)
 - **Package Manager:** [Homebrew](https://brew.sh)
 
 ---
 
-## 1. Install Dependencies
+## Install & First Launch (DMG)
+
+Prebuilt releases are **ad-hoc signed** and not notarized with Apple, so macOS Gatekeeper will block the app on first launch.
+
+### 1. Install
+1. Download `MicroSIPMac.dmg` from the [Releases](../../releases) page.
+2. Open the `.dmg` file and drag **MicroSIPMac.app** into **Applications**.
+
+### 2. Bypass Gatekeeper (choose one option)
+
+#### Option A: Terminal (fastest)
+Remove the macOS quarantine attribute:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/MicroSIPMac.app
+```
+
+Then open **MicroSIPMac** from Applications or Spotlight.
+
+#### Option B: System Settings (no Terminal)
+1. Try opening **MicroSIPMac** from **Applications** — click **Done** on the warning dialog.
+2. Open **System Settings → Privacy & Security**.
+3. Scroll down to the **Security** section and click **Open Anyway** next to the MicroSIPMac notice.
+4. Confirm with your password or Touch ID.
+
+### 3. Permissions & Updates
+- On first launch / call, allow **Microphone**, **Local Network**, and (optionally) **Notifications** access.
+- Because builds are ad-hoc signed, macOS may occasionally re-prompt for **Microphone** or **Login Keychain** access after updating to a new version.
+- To verify a downloaded `.dmg`, compare its checksum against the release notes:
+
+  ```bash
+  shasum -a 256 MicroSIPMac.dmg
+  ```
+
+---
+
+## Build from Source
+
+### 1. Install Dependencies
 
 Install `xcodegen`, `openssl@3`, and `opus` via Homebrew:
 
@@ -50,7 +90,7 @@ sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 
 ---
 
-## 2. Build Static PJSIP (`pjproject 2.15.1`)
+### 2. Build Static PJSIP (`pjproject 2.15.1`)
 
 The project statically links `pjproject`, `OpenSSL 3`, and `Opus` so the resulting `.app` bundle has no external `.dylib` runtime dependencies.
 
@@ -70,7 +110,7 @@ What this script does:
 
 ---
 
-## 3. Generate the Xcode Project
+### 3. Generate the Xcode Project
 
 The `.xcodeproj` file is generated from `project.yml` using XcodeGen:
 
@@ -80,9 +120,9 @@ xcodegen generate
 
 ---
 
-## 4. Build and Run
+### 4. Build and Run
 
-### Option A: Build from the Command Line (Debug)
+#### Option A: Build from the Command Line (Debug)
 
 ```bash
 xcodebuild \
@@ -99,7 +139,7 @@ Launch the built app:
 open .build/DerivedData/Build/Products/Debug/MicroSIPMac.app
 ```
 
-### Option B: Build Release & Install to `/Applications`
+#### Option B: Build Release & Install to `/Applications`
 
 ```bash
 xcodebuild \
@@ -114,7 +154,7 @@ cp -R .build/DerivedData/Build/Products/Release/MicroSIPMac.app /Applications/
 open /Applications/MicroSIPMac.app
 ```
 
-### Option C: Open in Xcode
+#### Option C: Open in Xcode
 
 ```bash
 open MicroSIPMac.xcodeproj
@@ -124,14 +164,14 @@ Select the **MicroSIPMac** scheme (`My Mac`) and press `⌘R` to build and run.
 
 ---
 
-## 5. Run Tests
+### 5. Run Tests
 
 The test target (`MicroSIPMacTests`) uses Swift Testing and covers SIP URI formatting, E-model MOS calculation, SIP log parsing/filtering, SQLite/Keychain persistence, CoreAudio hot-plug fallback, `PhoneState` call state transitions, and live PJSIP engine smoke tests (including codec enumeration, TLS/CA validation, and a local loopback SIP call).
 
-### From Xcode
+#### From Xcode
 Press `⌘U` with the `MicroSIPMac` scheme selected.
 
-### From the Command Line
+#### From the Command Line
 
 ```bash
 xcodebuild \
