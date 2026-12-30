@@ -1,0 +1,99 @@
+name: Release DMG
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create/update (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish DMG
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select tag name
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Install Homebrew dependencies
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew list openssl@3 >/dev/null 2>&1 || brew install openssl@3
+          brew list opus >/dev/null 2>&1 || brew install opus
+
+      - name: Cache PJSIP build
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build-cache
+            vendor/pjsip
+          key: pjsip-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-pjsip.sh') }}
+
+      - name: Build PJSIP
+        run: |
+          if [ ! -f vendor/pjsip/pjsip.xcconfig ]; then
+            ./scripts/build-pjsip.sh
+          fi
+
+      - name: Build DMG
+        run: ./scripts/build-dmg.sh
+
+      - name: Prepare release notes
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          SHA256="$(awk '{print $1}' dist/MicroSIPMac.dmg.sha256)"
+          cat > release-notes.md <<EOF
+          ## MicroSIPMac ${TAG}
+
+          Native macOS SIP softphone for Apple Silicon (\`arm64\`, macOS 15.0+).
+
+          ### Download & Checksum
+          - Asset: \`MicroSIPMac.dmg\`
+          - SHA-256: \`${SHA256}\`
+
+          Verify locally:
+          \`\`\`bash
+          shasum -a 256 MicroSIPMac.dmg
+          \`\`\`
+
+          ### Install
+          1. Open \`MicroSIPMac.dmg\` and drag **MicroSIPMac.app** into **Applications**.
+          2. Because builds are ad-hoc signed and not notarized, remove the quarantine attribute before first launch:
+             \`\`\`bash
+             xattr -dr com.apple.quarantine /Applications/MicroSIPMac.app
+             \`\`\`
+             Or use **System Settings → Privacy & Security → Open Anyway**.
+          EOF
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/MicroSIPMac.dmg dist/MicroSIPMac.dmg.sha256 --clobber
+            gh release edit "${TAG}" --notes-file release-notes.md
+          else
+            gh release create "${TAG}" \
+              dist/MicroSIPMac.dmg \
+              dist/MicroSIPMac.dmg.sha256 \
+              --title "MicroSIPMac ${TAG}" \
+              --notes-file release-notes.md
+          fi

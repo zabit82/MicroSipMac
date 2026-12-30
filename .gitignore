@@ -6,6 +6,7 @@
 .build/
 .build-cache/
 DerivedData/
+dist/
 vendor/pjsip/
 
 # Generated Xcode project (recreated via `xcodegen generate`)
