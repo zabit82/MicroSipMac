@@ -1,0 +1,133 @@
+name: MicroSIPMac
+options:
+  bundleIdPrefix: com.microsipmac
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+configFiles:
+  Debug: vendor/pjsip/pjsip.xcconfig
+  Release: vendor/pjsip/pjsip.xcconfig
+
+settings:
+  base:
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: YES
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: NO
+    ENABLE_DEBUG_DYLIB: NO
+    CLANG_ENABLE_MODULES: YES
+    SWIFT_INCLUDE_PATHS:
+      - "$(inherited)"
+      - "$(SRCROOT)/Sources/PJBridge/include"
+
+targets:
+  MicroSIPCore:
+    type: framework
+    platform: macOS
+    sources:
+      - path: Sources/MicroSIPMac/Core
+      - path: Sources/MicroSIPMac/Diagnostics
+        optional: true
+      - path: Sources/MicroSIPMac/State
+        optional: true
+      - path: Sources/PJBridge
+        excludes:
+          - "**/*.md"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.microsipmac.core
+        PRODUCT_NAME: MicroSIPCore
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/Sources/PJBridge/include"
+          - "$(PJSIP_HEADER_SEARCH_PATHS)"
+        OTHER_CFLAGS:
+          - "$(inherited)"
+          - "$(PJSIP_OTHER_CFLAGS)"
+        SWIFT_INCLUDE_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/Sources/PJBridge/include"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "$(PJSIP_OTHER_LDFLAGS)"
+          - "-lsqlite3"
+          - "-lc++"
+    dependencies:
+      - sdk: CoreAudio.framework
+      - sdk: AudioToolbox.framework
+      - sdk: AudioUnit.framework
+      - sdk: AVFoundation.framework
+      - sdk: CoreFoundation.framework
+      - sdk: Security.framework
+      - sdk: Network.framework
+      - sdk: UserNotifications.framework
+      - sdk: AppKit.framework
+
+  MicroSIPMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/MicroSIPMac/App
+      - path: Sources/MicroSIPMac/UI
+        optional: true
+      - path: Resources/Assets.xcassets
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: MicroSIP
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "2"
+        LSMinimumSystemVersion: "15.0"
+        LSUIElement: false
+        NSMicrophoneUsageDescription: "MicroSIP needs access to your microphone for SIP voice calls and audio device testing."
+        NSLocalNetworkUsageDescription: "MicroSIP needs local network access to register with internal SIP servers and place direct SIP calls."
+        NSPrincipalClass: NSApplication
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.microsipmac.app
+        PRODUCT_NAME: MicroSIPMac
+        INFOPLIST_FILE: Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+    dependencies:
+      - target: MicroSIPCore
+        embed: true
+      - sdk: AppKit.framework
+      - sdk: SwiftUI.framework
+
+  MicroSIPMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/MicroSIPMacTests
+    dependencies:
+      - target: MicroSIPCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.microsipmac.tests
+        GENERATE_INFOPLIST_FILE: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@loader_path/../../.."
+          - "$(BUILT_PRODUCTS_DIR)"
+
+schemes:
+  MicroSIPMac:
+    build:
+      targets:
+        MicroSIPCore: all
+        MicroSIPMac: all
+        MicroSIPMacTests: [test]
+    test:
+      targets:
+        - MicroSIPMacTests

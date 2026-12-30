@@ -1,0 +1,28 @@
+# macOS metadata
+.DS_Store
+._*
+
+# Local build outputs and caches
+.build/
+.build-cache/
+DerivedData/
+vendor/pjsip/
+
+# Generated Xcode project (recreated via `xcodegen generate`)
+MicroSIPMac.xcodeproj/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcuserstate
+*.moved-aside
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+
+# Swift / Xcode artifacts
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+timeline.xctimeline
+playground.xcworkspace
