@@ -31,7 +31,7 @@ For building from source, you also need:
 
 ## Install & First Launch (DMG)
 
-Prebuilt releases are **ad-hoc signed** and not notarized with Apple, so macOS Gatekeeper will block the app on first launch.
+Prebuilt releases are published for **Apple Silicon (`arm64`) only**, and are **ad-hoc signed** (not notarized with Apple), so macOS Gatekeeper will block the app on first launch. If you are on an Intel Mac or want to customize the build, you can [build from source](#build-from-source) yourself (adjusting `ARCHS` / `-arch` in `project.yml` and `scripts/build-pjsip.sh` as needed).
 
 ### 1. Install
 1. Download `MicroSIPMac.dmg` from the [Releases](../../releases) page.
